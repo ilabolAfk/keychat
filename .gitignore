@@ -9,7 +9,10 @@ avatars/
 # Сборка
 build/
 dist/
-*.spec
+release/
+# НО: spec и runtime-hook должны быть в git (воспроизводимая сборка)
+!KeyChat.spec
+!runtime_hook.py
 
 # Python
 __pycache__/

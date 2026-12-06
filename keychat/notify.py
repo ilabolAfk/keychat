@@ -1,20 +1,17 @@
 import os
-import sys
 
 from PySide6.QtCore import QObject
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
-
-def _app_dir() -> str:
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from . import resource_path, app_dir
 
 
 def notification_sound_path() -> str:
-    """Путь к message.mp3 рядом с main.py (или пусто, если файла нет)."""
-    p = os.path.join(_app_dir(), "message.mp3")
-    return p if os.path.exists(p) else ""
+    """Путь к message.mp3: рядом с exe (если пользователь добавил свой) или в ресурсах exe."""
+    for c in (os.path.join(app_dir(), "message.mp3"), resource_path("message.mp3")):
+        if os.path.exists(c):
+            return c
+    return ""
 
 
 class NotificationPlayer(QObject):

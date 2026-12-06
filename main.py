@@ -1,19 +1,64 @@
 import sys
 import os
+import logging
+import traceback
+from logging.handlers import RotatingFileHandler
+
+from datetime import datetime
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtGui import QIcon
 
 from keychat.database import Database, DB_PATH
 from keychat.security import Crypto
-from keychat.theme import QSS, PALETTE, app_icon_path
+from keychat.theme import app_icon_path
 from keychat.login import LoginWindow
 from keychat.main_window import MainWindow
+from keychat import __version__
+
+
+def app_log_dir() -> str:
+    """Папка для логов: рядом с БД (портабельная модель — данные рядом с exe)."""
+    d = os.path.join(os.path.dirname(DB_PATH), "logs")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def install_logging():
+    log_dir = app_log_dir()
+    log_path = os.path.join(
+        log_dir, f"keychat-{datetime.now().strftime('%Y%m%d')}.log"
+    )
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=[
+            RotatingFileHandler(
+                log_path, maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+            )
+        ],
+    )
+
+    def hook(exc_type, exc, tb):
+        logging.critical("Необработанная ошибка", exc_info=(exc_type, exc, tb))
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc, tb)
+            return
+        try:
+            QMessageBox.critical(
+                None, "KeyChat", "Произошла непредвиденная ошибка.\n" + str(exc)
+            )
+        except Exception:
+            pass
+
+    sys.excepthook = hook
 
 
 class KeyChatApp:
     def __init__(self):
+        install_logging()
+        logging.info("KeyChat %s start", __version__)
         self.app = QApplication(sys.argv)
         self.app.setApplicationName("KeyChat")
         self.app.setStyle("Fusion")
@@ -49,6 +94,16 @@ class KeyChatApp:
         return self.app.exec()
 
 
+def _cli_version():
+    """Поддержка `--version` (для проверки собранного exe из консоли)."""
+    if "--version" in sys.argv or "-v" in sys.argv:
+        print(f"KeyChat {__version__}")
+        return True
+    return False
+
+
 if __name__ == "__main__":
+    if _cli_version():
+        sys.exit(0)
     app = KeyChatApp()
     sys.exit(app.run())

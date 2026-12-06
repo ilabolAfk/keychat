@@ -2,6 +2,8 @@ import colorsys
 import os
 import sys
 
+from . import resource_path, app_dir
+
 # Базовый (тёмный) акцент по умолчанию.
 DEFAULT_ACCENT = "#FF7A1A"
 
@@ -10,18 +12,18 @@ def is_hex_color(s) -> bool:
     return isinstance(s, str) and len(s) == 7 and s[0] == "#"
 
 
-def _app_icon_dir() -> str:
-    """Папка с иконками: там же, где main.py (или рядом с exe в frozen-режиме)."""
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _app_icon_candidates(name: str):
+    """Возможные места иконки: ресурсы exe и папка рядом с exe/приложением."""
+    return [resource_path(name), os.path.join(app_dir(), name)]
 
 
 def app_icon_path(theme="dark") -> str:
     """Иконка приложения: светлая тема — icon_black.ico, тёмная — icon_white.ico."""
     name = "icon_black.ico" if theme == "light" else "icon_white.ico"
-    path = os.path.join(_app_icon_dir(), name)
-    return path if os.path.exists(path) else ""
+    for c in _app_icon_candidates(name):
+        if os.path.exists(c):
+            return c
+    return ""
 
 
 def _lighten(hex_color, factor):

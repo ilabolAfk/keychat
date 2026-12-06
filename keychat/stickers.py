@@ -7,27 +7,30 @@ from PySide6.QtWidgets import (
     QWidget, QGridLayout, QToolButton, QScrollArea, QVBoxLayout,
 )
 
-# Папка со стикерами ищется рядом со запускаемым файлом (exe или корнем),
-# а не хардкодится.
-def _app_dir() -> str:
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from . import resource_path, app_dir
+
+# Папка со стикерами: сначала рядом с exe (пользователь может добавить свои),
+# затем — встроенные в exe ресурсы.
+def _sticker_candidates():
+    return [os.path.join(app_dir(), "stickers"), resource_path("stickers")]
 
 
-STICKERS_DIR = os.path.join(_app_dir(), "stickers")
+# Для совместимости с отображением сохранённых стикеров (main_window).
+STICKERS_DIR = os.path.join(app_dir(), "stickers")
 
 
 def find_stickers():
-    """Возвращает список путей к PNG-стикерам из папки рядом с проектом."""
-    d = STICKERS_DIR
-    if not os.path.isdir(d):
-        return []
-    out = []
-    for name in sorted(os.listdir(d)):
-        if name.lower().endswith(".png"):
-            out.append(os.path.join(d, name))
-    return out
+    """Возвращает список путей к PNG-стикерам (рядом с exe или во встроенных)."""
+    found = []
+    seen_base = set()
+    for d in _sticker_candidates():
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            if name.lower().endswith(".png") and name not in seen_base:
+                seen_base.add(name)
+                found.append(os.path.join(d, name))
+    return found
 
 
 def _preview_path(sticker_path, cache_dir):
