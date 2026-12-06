@@ -3,7 +3,7 @@
 ; БД/ключ/логи рядом с exe (портабельная модель) — в Program Files это нельзя.
 
 #define MyAppName "KeyChat"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "KeyChat"
 #define MyAppExeName "KeyChat.exe"
 

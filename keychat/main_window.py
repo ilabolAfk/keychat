@@ -698,6 +698,8 @@ class MainWindow(QWidget):
         self._scroll_to_bottom()
         self._load_chats()
         self._net_send_payload({"type": "sticker", "path": path})
+
+    def _attach_file(self):
         if self.active_chat is None:
             return
         src, _ = QFileDialog.getOpenFileName(self, "Выберите файл")
